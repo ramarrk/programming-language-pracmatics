@@ -1,0 +1,16 @@
+start: "class" IDENT "{" member* "}"
+
+?member: attribute | constructor | method
+
+attribute: [MODIFIER] IDENT IDENT ";"
+constructor: [MODIFIER] IDENT "(" [params] ")" "{" "}"
+method: [MODIFIER] IDENT IDENT "(" [params] ")" "{" "}"
+
+params: param ("," param)*
+param: IDENT IDENT
+
+MODIFIER: "public" | "private" | "protected"
+IDENT: /(?!(public|private|protected|class)\b)[A-Za-z_][A-Za-z0-9_]*/
+
+%import common.WS
+%ignore WS
