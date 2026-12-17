@@ -1,6 +1,10 @@
+import re
 import sys
 from lark import Lark
 from lark.exceptions import UnexpectedEOF, UnexpectedInput
+
+PASCAL = re.compile(r"^[A-Z][A-Za-z0-9]*$")
+CAMEL = re.compile(r"^[a-z][A-Za-z0-9]*$")
 
 NAMA_TOKEN = {
     "SEMICOLON": "';'",
@@ -101,6 +105,34 @@ def tampilkan_struktur(tree):
         for baris_teks in daftar:
             print(baris_teks)
 
+def validasi_class_atribut(tree):
+    errors = []
+    kelas = tree.children[0]
+    if not PASCAL.match(str(kelas)):
+        errors.append((kelas.line, f"R1: Nama class '{kelas}' harus PascalCase."))
+
+    sudah_ada = {}
+    for m in tree.children[1:]:
+        if m.data != "attribute":
+            continue
+        mod, tipe, nama = m.children
+
+        if not CAMEL.match(str(nama)):
+            errors.append((nama.line, f"R2: Nama atribut '{nama}' harus camelCase."))
+
+        if mod is None or str(mod) != "private":
+            errors.append((nama.line, f"R3: Atribut '{nama}' harus private."))
+
+        if str(nama) in sudah_ada:
+            errors.append((nama.line, f"R4: Atribut '{nama}' sudah dideklarasikan di baris {sudah_ada[str(nama)]}."))
+        else:
+            sudah_ada[str(nama)] = nama.line
+
+        if str(tipe) == "void":
+            errors.append((nama.line, f"R5: Tipe atribut '{nama}' tidak boleh void."))
+
+    errors.sort(key=lambda e: e[0])
+    return errors
 
 def main():
     if len(sys.argv) != 2:
@@ -118,6 +150,16 @@ def main():
         return
 
     tampilkan_struktur(tree)
+
+    print()
+    print("Hasil validasi rule R1 sampai R5:")
+    errors = validasi_class_atribut(tree)
+    if not errors:
+        print("  Semua rule terpenuhi.")
+    else:
+        for baris, pesan in errors:
+            print(f"  [Baris {baris}] {pesan}")
+        print(f"  INVALID: {len(errors)} pelanggaran.")
 
 
 main()
